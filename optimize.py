@@ -1,4 +1,4 @@
-"""Prévision naive + allocation de production sous capacité (MILP)."""
+"""Prévision naïve + allocation de production sous capacité (programme linéaire continu, PuLP)."""
 
 from __future__ import annotations
 
@@ -42,8 +42,8 @@ def greedy_plan(forecast: pd.DataFrame, capacity: float) -> pd.DataFrame:
     for week, row in forecast.iterrows():
         remaining = capacity
         production = {}
-        # priorité : coût de rupture décroissant
-        order = list(row.index)  # Excel naïf : A, puis B, puis C — pas de priorité économique
+        # Ordre naïf A, puis B, puis C, sans priorité économique.
+        order = list(row.index)
         for p in order:
             need = max(row[p] - stock[p], 0.0)
             max_units = remaining / HOURS[p]
@@ -70,6 +70,11 @@ def greedy_plan(forecast: pd.DataFrame, capacity: float) -> pd.DataFrame:
 
 
 def milp_plan(forecast: pd.DataFrame, capacity: float) -> pd.DataFrame:
+    """Plan optimal du programme linéaire.
+
+    Toutes les variables sont continues : c'est un programme linéaire, pas un MILP.
+    Le nom « milp » est gardé pour ne pas changer la colonne policy de output/plan.csv.
+    """
     products = list(forecast.columns)
     weeks = list(forecast.index)
     m = pulp.LpProblem("allocation_capacite", pulp.LpMinimize)
@@ -136,7 +141,7 @@ def plot_costs(greedy: pd.DataFrame, milp: pd.DataFrame, path: Path) -> None:
     o = milp.groupby("week").apply(lambda d: decision_cost(d), include_groups=False)
     fig, ax = plt.subplots(figsize=(8, 4))
     ax.plot(g.index, g.values, marker="o", label="Glouton")
-    ax.plot(o.index, o.values, marker="o", label="MILP")
+    ax.plot(o.index, o.values, marker="o", label="Programme linéaire")
     ax.set_xlabel("Semaine")
     ax.set_ylabel("Coût de décision (stock + rupture)")
     ax.set_title("Coût hebdomadaire : glouton vs allocation optimale")
@@ -147,8 +152,9 @@ def plot_costs(greedy: pd.DataFrame, milp: pd.DataFrame, path: Path) -> None:
     plt.close(fig)
 
 
-def run(capacity: float = DEFAULT_CAPACITY) -> dict:
-    OUT.mkdir(exist_ok=True)
+def run(capacity: float = DEFAULT_CAPACITY, out_dir: Path = OUT) -> dict:
+    """Calcule les deux plans, écrit plan.csv et couts.png dans out_dir, renvoie le résumé."""
+    out_dir.mkdir(exist_ok=True)
     demand = load_demand()
     forecast = moving_average_forecast(demand)
     greedy = greedy_plan(forecast, capacity)
@@ -156,8 +162,8 @@ def run(capacity: float = DEFAULT_CAPACITY) -> dict:
     cg, co = decision_cost(greedy), decision_cost(milp)
     gain = (cg - co) / cg * 100 if cg else 0.0
     plan = pd.concat([greedy, milp], ignore_index=True)
-    plan.to_csv(OUT / "plan.csv", index=False)
-    plot_costs(greedy, milp, OUT / "couts.png")
+    plan.to_csv(out_dir / "plan.csv", index=False)
+    plot_costs(greedy, milp, out_dir / "couts.png")
     summary = {
         "capacity": capacity,
         "cout_glouton": round(cg, 1),

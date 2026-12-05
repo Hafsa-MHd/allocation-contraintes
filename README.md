@@ -8,7 +8,7 @@ Ce n’est pas un notebook de classification d’images. C’est le type de prob
 
 1. **Données** — demande hebdomadaire de 3 produits sur 12 semaines (`data/demand.csv`).
 2. **Prévision** — moyenne glissante sur 3 semaines (naive, honnête, pas un réseau de neurones).
-3. **Optimisation** — programme linéaire en nombres mixtes (PuLP) :
+3. **Optimisation** — programme linéaire à variables continues (PuLP) :
    - variables : production `x[p,t]`, stock `s[p,t]`, rupture `r[p,t]`
    - contrainte : `s[t] = s[t-1] + x[t] - demande[t] + r[t]`
    - capacité totale de production par semaine
@@ -17,13 +17,13 @@ Ce n’est pas un notebook de classification d’images. C’est le type de prob
 
 ## Résultat (capacité 150 h / semaine)
 
-| | Glouton | MILP |
+| | Glouton | Programme linéaire |
 | --- | ---: | ---: |
 | Coût de décision (stock + rupture) | 5 420 | 4 885 |
 | Rupture totale (unités) | 221 | 189 |
 | **Gain** | | **−9,9 %** |
 
-On compare le coût de décision, pas le coût de fabrication que les deux politiques paient de toute façon. Le glouton remplit A, puis B, puis C ; le MILP donne les heures aux ruptures chères et anticipe les pics.
+On compare le coût de décision, pas le coût de fabrication que les deux politiques paient de toute façon. Le glouton remplit A, puis B, puis C ; le programme linéaire donne les heures aux ruptures chères et anticipe les pics.
 
 ## Lancer
 

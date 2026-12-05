@@ -7,7 +7,7 @@ Ce n’est pas un notebook de classification d’images. C’est le type de prob
 ## Ce que le modèle fait
 
 1. **Données** — demande hebdomadaire de 3 produits sur 12 semaines (`data/demand.csv`).
-2. **Prévision** — moyenne glissante sur 3 semaines (naive, honnête, pas un réseau de neurones).
+2. **Prévision** — moyenne glissante sur 3 semaines (naïve, honnête, pas un réseau de neurones).
 3. **Optimisation** — programme linéaire à variables continues (PuLP) :
    - variables : production `x[p,t]`, stock `s[p,t]`, rupture `r[p,t]`
    - contrainte : `s[t] = s[t-1] + x[t] - demande[t] + r[t]`
@@ -31,15 +31,17 @@ On compare le coût de décision, pas le coût de fabrication que les deux polit
 cd allocation-contraintes
 python -m pip install -r requirements.txt
 python optimize.py
-python app.py
+python -m pytest
+streamlit run app.py
 ```
 
 `optimize.py` écrit `output/plan.csv` et `output/couts.png`.  
-`app.py` ouvre une page Streamlit : tu bouges la capacité, le plan se recalcule.
+`python -m pytest` vérifie les chiffres du tableau ci-dessus.  
+`streamlit run app.py` ouvre une page web : tu bouges la capacité, le plan se recalcule (sans modifier `output/`).
 
 ## Limites (à dire en entretien)
 
-- Prévision naive : pas de saisonnalité, pas de promoclimat.
+- Prévision naïve : pas de saisonnalité, pas de promoclimat.
 - Un seul site, pas de lead time fournisseur.
 - Coûts linéaires : pas de setup, pas de lots min.
 - Jeu synthétique, calé sur des ordres de grandeur industriels.
